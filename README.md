@@ -1,46 +1,52 @@
-# Road to K9 — B01 (0.1.0)
+# Road to K9 — Update 1 (0.2.0-U1)
 
-Werkelijk Android-bouwproject (broncode) voor de eerste technische bouwfase. Geen gecompileerde APK. De functionele baseline staat in `docs/Road_to_K9_V1.0_Programma_van_eisen.docx`.
+Bouwpakket voor Android. Gebaseerd op het werkende B01-project, met B02–B04 en praktijkstatistieken toegevoegd. Dit is ontwikkelsoftware, geen geteste APK-release. Het ontwerpdocument in `docs/` blijft de referentie.
 
-## APK bouwen met GitHub Actions (zoals Road to Math)
+## Installatie als update — behoud van gegevens
 
-1. Pak de ZIP uit. Open de uitgepakte hoofdmap in VS Code. In deze map staan `settings.gradle`, `app/` en `.github/`.
-2. Gebruik een **nieuwe** GitHub-repository voor Road to K9 (bij voorkeur privé). Kopieer of commit alle bestanden naar de hoofdmap van die repository, ook de verborgen map `.github`.
-3. Stel bij voorkeur vóór de eerste APK-build een vaste testondertekening in (zie hieronder). Dit is nodig om volgende APK's als update te kunnen installeren zonder dataverlies.
-4. Push naar `main` of `master`. Of ga in GitHub naar Actions → Build Road to K9 APK → Run workflow.
-5. Open de geslaagde workflow en download het artifact `Road-to-K9-B01-APK`. Pak dit uit en installeer `app-debug.apk` op Android.
+1. Pak de ZIP uit. Open de hoofdmap met `settings.gradle`, `app/` en `.github/` in VS Code.
+2. Gebruik je bestaande Road to K9 repository/project. Kopieer **alle** uitgepakte bestanden naar de hoofdmap, inclusief de verborgen `.github`-map. Overschrijf de bestaande bronbestanden; bewaar je eigen signing-instellingen/keystore. Commit en push.
+3. GitHub Actions → **Build Road to K9 APK** → Run workflow (push bouwt ook automatisch). Download artifact `Road-to-K9-Update1-APK`, pak uit en installeer `app-debug.apk` over B01 heen.
+4. Open de app en controleer eerst dat de oorspronkelijke naam en het thema nog aanwezig zijn.
 
-De workflow gebruikt Java 17, Android SDK 35, Gradle 8.11.1 en AGP 8.9.2. Internet is nodig voor de build, niet voor het uitvoeren van de APK. Het project bevat geen Gradle wrapper; de workflow installeert de vaste Gradle-versie zelf. Gebruik bij een lokale build een geïnstalleerde Gradle 8.11.1, JDK 17, SDK 35 en een correct ingestelde ANDROID_HOME of local.properties. Start `gradle :app:assembleDebug` of `build-apk.ps1`. Output: `app/build/outputs/apk/debug/app-debug.apk`.
+Application ID `nl.roadtok9.app`, interne HTTPS-origin `https://appassets.androidplatform.net/assets/www/` en database `road-to-k9` zijn ongewijzigd. `versionCode` is 2. Het IndexedDB-schema blijft versie 1: B01 bevatte de benodigde stores al. Er wordt geen database gewist. De nieuwe app hergebruikt de oude trainer-ID en voorkeuren.
 
-## Vaste testondertekening (belangrijk voor updates)
+**Gebruik dezelfde ondertekeningssleutel als B01.** Als Android meldt dat het pakket conflicteert of niet geïnstalleerd kan worden, verwijder B01 niet: daarmee verdwijnen doorgaans de lokale gegevens. Herstel eerst dezelfde ondertekening. Als bij B01 geen vaste debug-keystore werd ingesteld, kan een nieuwe GitHub-run een andere sleutel hebben. Deze ZIP kan die eerdere sleutel niet reconstrueren. Bij lokaal bouwen geldt dezelfde waarschuwing. Back-up/herstel volgt in update 3; gebruik voorlopig testgegevens.
 
-Een standaard debug-keystore die GitHub op een nieuwe runner maakt, kan iedere build verschillen. Android accepteert een update alleen als de ondertekening en app-ID overeenkomen. Maak daarom één eigen debug-keystore op je pc (PowerShell, JDK geïnstalleerd):
+De bestaande workflow ondersteunt de repository secret `K9_DEBUG_KEYSTORE_B64` (base64 van dezelfde debug-keystore). Alleen wanneer je nog geen echte gegevens hebt en bewust een schone ontwikkelinstallatie wilt, kun je een nieuwe vaste sleutel maken. Bewaar de sleutel veilig buiten de repository. Debug-ondertekening is voor ontwikkeling, niet distributie via Play Store.
 
-```powershell
-keytool -genkeypair -v -keystore k9-debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Road to K9,C=NL"
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\k9-debug.keystore))) | Set-Clipboard
-```
+### Lokale APK-builder
+Java 17, Android SDK 35, Gradle 8.11.1, AGP 8.9.2. Voer `gradle :app:assembleDebug` of `build-apk.ps1` uit. Output: `app/build/outputs/apk/debug/app-debug.apk`. Geen Gradle-wrapper; CI installeert Gradle. Internet is nodig voor de build, niet voor het uitvoeren van de APK.
 
-GitHub repository → Settings → Secrets and variables → Actions → New repository secret. Naam: `K9_DEBUG_KEYSTORE_B64`; waarde: de gekopieerde base64-inhoud. Bewaar de keystore veilig buiten GitHub en voeg deze niet toe aan de repository. De workflow herstelt hem voor elke build. Bij lokaal bouwen moet dezelfde sleutel worden gebruikt als voor GitHub. Debug-ondertekening is alleen voor ontwikkeling, niet voor Play Store-distributie. Verwijder een geïnstalleerde versie niet zomaar: dat wist doorgaans de lokale gegevens. Back-up/herstel volgt in B07.
+## Wat is in de broncode opgenomen?
 
-## Wat werkt in de broncode
+- Vier hoofdtabs, centrale lichte/donkere huisstijl en lokale voorkeuren.
+- Lokale trainers, profielfoto, actieve hond, hondenprofielen en eigenaar/medetrainer. Alleen eigenaar beheert toegang en hondgegevens. Archiveren, herstel en expliciet definitief wissen. Geen echte accounts, PIN of serverbeveiliging: profielwissel is lokaal vrij toegankelijk.
+- Gewichtsregistratie met één datum per hond, grafiek, verschil, historie en wijzigingsrechten.
+- Tien vaste categorieën in drie groepen. Geen standaard oefeningen, privébibliotheek per trainer, onafhankelijke kopieën, favorieten, vrije stappen, herordenen, criteria en status, beheersing 0–5, prullenbak 30 dagen (opruimen bij openen), historische snapshots in trainingen.
+- Dag/week/maandplanner als periodeoverzicht, rustdagen, herhalingen, wijzigingen van open reeks, langetermijndoelen. Herhalingen worden vooraf aangemaakt: kies 2–100 afspraken per reeks.
+- Stopwatch, countdown in de app, tellers, meerdere resultaten per oefening/stap, observaties, conceptopslag en hervatten. Bij expliciet concept bewaren pauzeert de stopwatch; bij onverwachte afsluiting kan een lopende stopwatch doortellen. Notities worden bij wijziging en navigatie opgeslagen; abrupt afsluiten tijdens een schrijfactie kan de laatste invoer verliezen.
+- Verplichte media-vraag bij afronden. Optionele foto/video via bestandskiezer of Android-camera-intent. Meerdere bestanden, koppeling aan oefening/stap, lokale Blob-opslag, afspelen/verwijderen en achteraf toevoegen. Opnamekwaliteit wordt door de camera-app bepaald; 720p is een advies. Geen automatische compressie of kwaliteitsselectie; geen video-duur/thumbnail extractie. Bestandsgrootte en geschatte quota worden gecontroleerd. De camera kan tijdelijke bestanden in de Android-cache achterlaten.
+- Dagboek met filters, achteraf registreren en resultaten bewerken. Historische oefening- en stapsnapshot blijft ook na verwijderen oefening bestaan.
+- Praktijkstatistieken, filters op trainer/periode/oefening/afleiding, pogingen, tijd zonder dubbele sessietelling, categorieën, doelen, geplande/uitgevoerde sessies, gewicht. Tijd bij filters is totale duur van passende sessies; geen afzonderlijke tijdverdeling over oefeningen.
 
-- Vier navigatietabs, dashboard en placeholders voor latere modules.
-- Witte tekst in donkere modus, donkere tekst in lichte modus, thema onthouden.
-- Eén lokaal startprofiel met naam, bewaard in IndexedDB.
-- 27 objectstores als uitbreidbaar schema (de meeste zijn nog leeg).
-- APK bevat alle webbestanden; WebViewAssetLoader biedt een vaste interne HTTPS-origin zonder externe website. Geen INTERNET-permissie.
-- Ook als browser-PWA te testen: `cd app/src/main/assets/www` en `python -m http.server 8000`; open `http://localhost:8000`. Browser en APK hebben afzonderlijke databases. Service worker is alleen voor de browserversie.
+## Nog niet inbegrepen / aandachtspunten
 
-## Acceptatietest op Android
+- Academy, lesstof, vragenbank, adaptief oefenen, examen en persoonlijke studiestatistieken: update 2. Academy toont daarom een duidelijke melding in plaats van niet-werkende knoppen.
+- Back-up, herstel, export/import van oefeningen/bibliotheken, PDF/CSV, versleuteling en opslagbeheer: update 3.
+- Achtergrondmeldingen en herinneringen buiten de app nog niet geïmplementeerd; countdown is visueel terwijl de app open is. Planner is een lijstweergave per periode, geen visueel maandraster. Reeksen zijn eindig.
+- Android camera, codec/afspelen, opslagquota, update-installatie en echte IndexedDB-hervatting zijn nog niet op een toestel getest. App-icoon blijft tijdelijk B01-logo. Formulieren buiten de training moeten expliciet worden opgeslagen; navigeren of thema veranderen kan niet-opgeslagen invoer verwerpen. Geen server of synchronisatie tussen telefoons.
 
-- Installeer B01, zet vliegtuigmodus aan, start de app en open alle vier tabs.
-- Open Profiel, vul een testnaam in, sla op en controleer Home.
-- Wissel naar lichte modus en daarna terug naar donker; controleer leesbaarheid van alle labels en invoervelden.
-- Sluit app volledig, start opnieuw, controleer naam en thema.
-- Controleer de terugknop: vanuit een ander hoofdmenu naar Home, vanuit Home de app verlaten.
-- Bij latere builds: behoud applicationId `nl.roadtok9.app`, interne origin en ondertekening, verhoog versionCode en test migraties. Geen bestaande database wissen.
+## Testvolgorde op je telefoon
 
-## Status / beperkingen
+1. Installeer over B01; controleer naam en thema. Zet vliegtuigmodus aan. Open de vier hoofdmenu's.
+2. Maak twee testtrainers en een testhond. Voeg een foto toe. Deel hond alleen vanuit eigenaar; wissel naar medetrainer en controleer dat toegang beheren niet mogelijk is.
+3. Registreer twee verschillende data/gewichten; controleer grafiek, dubbele datum, wijzig/verwijderrecht.
+4. Maak een eigen oefening in privébibliotheek; kopieer naar hond, verander stappen/criteria, controleer onafhankelijke kopie en privézichtbaarheid. Wis en herstel.
+5. Plan enkele herhalingen, wissel dag/week/maand; wijzig één of meer toekomstige afspraken. Start een afspraak, registreer pogingen, noteer observatie, pauzeer/bewaar, sluit app en hervat.
+6. Rond af zonder video; tweede training met foto/video uit galerij; derde met camera. Controleer afspelen, terugvinden na herstart, koppeling aan stap en verwijderen. Annuleer een bestandskiezer en controleer dat concept blijft bestaan.
+7. Controleer dagboek/statistieken, filter, verwijder vervolgens de oefening en controleer historische registratie. Test lichte modus.
 
-De JavaScript-syntaxis is gecontroleerd. De browser-smoketest is meegeleverd (`tests/smoke.py`, vereist Python Playwright en Chromium), maar kon in de bouwomgeving niet draaien doordat localhost-navigatie door het browserbeleid werd geblokkeerd. Geen Android SDK/Gradle beschikbaar in deze omgeving: APK is niet gecompileerd of op een toestel getest. Het definitieve logo 6 moet nog als echt app-icoon geïntegreerd worden; huidige icoon is tijdelijk. B01 bevat geen echte hondenprofielen, oefeningen, lesstof, trainingsmedia, back-ups of harde toegangsbeveiliging. B02 voegt trainer- en hondenprofielen toe; de overige functionaliteit volgt het PvE. Test voorlopig uitsluitend met testgegevens.
+## Ontwikkeltests
+
+`node tests/logic.mjs` geslaagd: logica van rollen, kopiëren, herhaling, unieke weging, concept/afronding, planning, statistiek en historie in een gesimuleerde opslag. `node --input-type=module --check < app/src/main/assets/www/app.js` en idem voor db.js: syntaxis gecontroleerd. `python tests/smoke.py` vereist Chromium en Python Playwright; volledige browsertest is meegeleverd maar de uitvoer werd geblokkeerd door lokaal browserbeleid (ERR_BLOCKED_BY_ADMINISTRATOR). De Android SDK is hier niet beschikbaar; APK niet gecompileerd of op Android getest. Dit pakket is klaar voor de volgende build- en praktijktest, nog niet voor definitieve vrijgave.
